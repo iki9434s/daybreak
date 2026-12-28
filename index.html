@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daybreak band app</title>
+<meta name="claude:search" content="A fitness band companion app for ID115 Plus HR style bands. It shows a 24-hour dial of sleep, heart rate and movement, with recovery, sleep, stress and calorie estimates, a weekly report, colour themes and card options. Opens on sample data and syncs over Web Bluetooth when run in Chrome.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17101a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daybreak">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#17101a;--card:#231a28;--up:#32263a;--ink:#f8eff5;--mute:#b9a8b8;--line:#3d3045;--heart:#ee5d56;--sleep:#7f7cf0;--step:#1fa08f;--act:#ff7a6b;--on:#2a0b08;color-scheme:dark}
+[data-look=graphite]{--bg:#0c0c0d;--card:#1a1a1c;--up:#29292d;--ink:#f5f5f4;--mute:#a9a9ad;--line:#333338;--act:#f5f5f4;--on:#111}
+[data-look=lagoon]{--bg:#0a1c22;--card:#10272e;--up:#1b3a43;--ink:#eafaf8;--mute:#9dbcc0;--line:#25464f;--heart:#e0574f;--step:#1fa08f;--act:#5fe0cb;--on:#04231f}
+[data-look=paper]{--bg:#eceaf1;--card:#fff;--up:#e6e2ef;--ink:#1d1725;--mute:#635b70;--line:#d9d4e2;--heart:#d9443f;--sleep:#5b57d6;--step:#0f8a7a;--act:#4a3fc4;--on:#fff;color-scheme:light}
+[data-look=apricot]{--bg:#ffd9bd;--card:#fff6ef;--up:#ffe6d3;--ink:#2e140a;--mute:#7a5140;--line:#f0cdb5;--heart:#c8322d;--sleep:#4b48c4;--step:#0f8a7a;--act:#b8321c;--on:#fff;color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;transition:background .4s,color .4s;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}h2{font-size:19px;font-weight:600;line-height:1.25}h3{font-size:16px;font-weight:600}
+.m{color:var(--mute);font-size:14px}button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:14px;background:var(--up);padding:8px 16px;cursor:pointer;font-weight:500;transition:transform .15s}
+button:active{transform:scale(.96)}button.go{background:var(--act);color:var(--on);font-weight:600}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.still *,.still *::before{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:1080px;margin:auto;padding:14px 16px 110px}
+header{display:flex;align-items:center;gap:8px;min-height:48px}header h1{font-size:24px;font-weight:700;flex:1;line-height:1.1}
+header button{width:44px;padding:0;font-size:22px;line-height:1}
+#note{display:flex;gap:12px;align-items:center;background:var(--up);border-radius:16px;padding:10px 10px 10px 16px;margin:10px 0;font-size:14px}#note span{flex:1}
+nav{position:fixed;z-index:5;bottom:max(12px,env(safe-area-inset-bottom));left:50%;translate:-50%;width:min(460px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px;box-shadow:0 10px 30px #0005}
+nav a{display:grid;justify-items:center;gap:2px;padding:7px 0 5px;border-radius:18px;color:var(--mute);text-decoration:none;font-size:13px;transition:background .25s,color .25s}
+nav a[aria-current]{background:var(--act);color:var(--on);font-weight:600}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{animation:in .4s cubic-bezier(.2,.8,.2,1)}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));align-items:start}
+.card{background:var(--card);border-radius:24px;padding:18px;display:grid;gap:10px;animation:in .5s backwards cubic-bezier(.2,.8,.2,1);animation-delay:calc(var(--i,0)*60ms)}
+.tight .card{padding:13px 15px;gap:6px;border-radius:18px}
+.wide{grid-column:1/-1}.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.big{font-size:40px;font-weight:600;line-height:1}.big small{font-size:16px;font-weight:500;color:var(--mute);margin-left:4px}
+.bar{height:8px;border-radius:8px;background:var(--up);overflow:hidden}.bar i{display:block;height:100%;border-radius:8px;background:var(--c,var(--act));animation:grow .9s cubic-bezier(.2,.8,.2,1)}@keyframes grow{from{width:0}}
+svg.ch{width:100%;display:block;overflow:visible}svg text{fill:var(--mute);font-size:13px}
+.hero{display:grid;justify-items:center;margin:4px 0 14px}.dial{width:min(100%,440px);touch-action:pan-y;cursor:crosshair}
+.dial .c1{fill:var(--ink);font-size:54px;font-weight:700}.dial .c2{font-size:14px}
+.draw{stroke-dasharray:1;stroke-dashoffset:0;animation:draw 1.4s ease-out}@keyframes draw{from{stroke-dashoffset:1}}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute)}.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.seg{display:flex;background:var(--up);border-radius:14px;padding:3px}.seg button{flex:1;background:none;min-height:44px}.seg button[aria-pressed=true]{background:var(--act);color:var(--on)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:15px}.kv b{font-weight:600;text-align:right}
+ul{margin:0;padding-left:20px}li{margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line);font-weight:400}th{color:var(--mute)}th:first-child,td:first-child{text-align:left}
+.looks{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.looks button{padding:0 0 6px;display:grid;gap:6px;font-size:13px;overflow:hidden;background:none}.looks i{height:52px;border-radius:14px;background:linear-gradient(135deg,var(--bg) 50%,var(--act) 50%);border:2px solid var(--line)}.looks [aria-pressed=true] i{border-color:var(--ink)}
+textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;color:inherit;background:var(--up);border:0;border-radius:12px;padding:12px}label.f{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}label.f input:not([type=checkbox]),select{width:112px;min-height:44px;font-size:16px;background:var(--up);border:0;border-radius:12px;padding:0 12px}input[type=checkbox]{width:24px;height:24px;accent-color:var(--act)}
+.ord{display:flex;align-items:center;gap:6px}.ord span{flex:1}.ord button{width:44px;padding:0}
+pre{overflow:auto;max-height:240px;font-size:13px;background:var(--up);padding:12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;padding:6px 10px;border-radius:10px;opacity:0;transition:opacity .15s;max-width:220px}
+.beat{display:inline-block;animation:beat 1s infinite}@keyframes beat{30%{transform:scale(1.18)}}
+@media(min-width:900px){.today{display:grid;grid-template-columns:440px 1fr;gap:28px;align-items:start}.hero{position:sticky;top:20px}}
+@media print{nav,header button,#note,.noprint{display:none!important}body{background:#fff;color:#000}}
+</style>
+<div class="app" id="app">
+<header><h1 id="ttl">Today</h1><button id="prev" aria-label="Previous day">‹</button><button id="next" aria-label="Next day">›</button></header>
+<div id="note"><span>Sample data. Nothing here is yours until you sync your band.</span><button class="go" id="noteGo">Connect</button></div>
+<main id="view"></main>
+</div>
+<nav id="nav" aria-label="Sections"></nav><div id="tip" role="status"></div>
+<script>
+{
+// ---------- helpers ----------
+const $=i=>document.getElementById(i),clamp=(v,a=0,b=100)=>Math.min(b,Math.max(a,v)),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,sum=a=>a.reduce((x,y)=>x+y,0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),p2=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),toDate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c,12)},shift=(k,n)=>{const d=toDate(k);d.setDate(d.getDate()+n);return key(d)};
+const today=()=>key(new Date()),clock=m=>{m=((Math.round(m)%1440)+1440)%1440;return p2(m/60|0)+':'+p2(m%60)},dur=m=>m==null?'–':(m/60|0)+' h '+p2(Math.round(m)%60)+' min',num=n=>n==null?'–':Math.round(n).toLocaleString('en-GB');
+const framed=(()=>{try{return self!==top}catch{return true}})();
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+
+// ---------- settings and data ----------
+const CARDS={recovery:'Recovery',sleep:'Sleep',heart:'Heart rate',stress:'Stress estimate',activity:'Movement',energy:'Calories'};
+const S=Object.assign({look:'daybreak',order:Object.keys(CARDS),hide:[],motion:true,tight:false,age:24,weight:70,height:175,sex:'m',steps:8000,sleep:8},load('db.settings',{}));
+let real=load('db.days',{});
+const isReal=()=>Object.keys(real).length>0;
+// A day: {act:[[steps,activeMin,kcal,metres] x96], hr:[[minute,bpm]], sleep:{end,items:[[stage,min]]}}; stage 1 awake, 2 light, 3 deep. Sleep belongs to the wake-up day.
+const sample=(()=>{
+  let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647,out={},now=new Date(),nowM=now.getHours()*60+now.getMinutes();
+  for(let i=44;i>=0;i--){
+    const k=shift(today(),-i),wd=toDate(k).getDay(),we=wd==0||wd==6,hard=wd==2||wd==5,wake=Math.round((we?520:425)+r()*35),bed=Math.round((we?25:-35)+r()*70-15),items=[];
+    let left=wake-bed,c=0;while(left>0){const st=c%5==4?1:c%2?3:2,m=Math.min(left,st==1?3+r()*9|0:st==3?18+r()*(c<6?38:12)|0:28+r()*42|0)||left;items.push([st,m]);left-=m;c++}
+    const base=57+Math.sin(i/6)*2+r()*1.5+(hard?0:1),act=[],hr=[];
+    for(let q=0;q<96;q++){const m=q*15;let st=0;if(m>wake){const w=(m>wake+30&&m<wake+75)||(m>725&&m<780)||(m>1020&&m<1065);st=w?300+r()*700:r()<.45?r()*160:0;if(hard&&m>=1095&&m<1155)st=1500+r()*500;if(m>1330)st*=.1}st=i==0&&m>nowM?0:st|0;act.push([st,Math.min(15,st/95|0),Math.round(st*.04),Math.round(st*.72)])}
+    for(let m=0;m<1440;m+=5){if(i==0&&m>nowM)break;const as=m<wake,a=act[m/15|0][0];hr.push([m,Math.round(base+(as?Math.abs(m-240)/60+r()*4:13+r()*10+(m>560&&m<680&&!we?7:0)+a*.042))])}
+    out[k]={act,hr,sleep:i==0&&nowM<wake?null:{end:wake,items}}
+  }return out})();
+const D=()=>isReal()?real:sample,day=k=>D()[k]||{};
+
+// ---------- analysis: plain formulas on what the band records ----------
+const maxHR=()=>208-.7*S.age;
+const slp=k=>{const s=day(k).sleep;if(!s)return null;const t=n=>sum(s.items.filter(x=>x[0]==n).map(x=>x[1])),aw=t(1),li=t(2),de=t(3),all=aw+li+de;return all?{aw,li,de,all,asleep:li+de,end:s.end,start:s.end-all,items:s.items}:null};
+const rhr=k=>{const d=day(k),s=slp(k);if(!d.hr)return null;let h=d.hr;if(s){const n=h.filter(x=>x[0]>=s.start&&x[0]<=s.end);if(n.length>=12)h=n}if(h.length<12)return null;let b=999;for(let i=0;i+6<=h.length;i++)b=Math.min(b,avg(h.slice(i,i+6).map(x=>x[1])));return b};
+const base=k=>{const a=[];for(let i=1;i<=14;i++){const v=rhr(shift(k,-i));if(v)a.push(v)}return a.length>=4?avg(a):null};
+const nights=k=>{let n=0;for(let i=1;i<=14;i++)if(rhr(shift(k,-i)))n++;return n};
+const steps=k=>day(k).act?sum(day(k).act.map(x=>x[0])):null;
+const loadOf=k=>{const h=day(k).hr;if(!h||h.length<12)return null;const r=rhr(k)||60,c=S.sex=='f'?[.86,1.67]:[.64,1.92];let t=0;h.forEach((x,i)=>{const dt=i?Math.min(10,x[0]-h[i-1][0]):0,f=clamp((x[1]-r)/(maxHR()-r),0,1);if(f>.3)t+=dt*f*c[0]*Math.exp(c[1]*f)});return 100*(1-Math.exp(-t/80))};
+const stressPts=k=>{const d=day(k),s=slp(k),r=base(k)||rhr(k);if(!d.hr||!r)return[];return d.hr.filter(([m])=>{if(s&&m<=s.end)return false;const q=m/15|0;return!d.act||((d.act[q]||[0])[0]<60&&(d.act[q-1]||[0])[0]<60)}).map(([m,b])=>[m,clamp((b-r)/(maxHR()-r)/.35*100)])};
+const stress=k=>{const p=stressPts(k);return p.length>=6?avg(p.map(x=>x[1])):null};
+const sleepScore=k=>{const s=slp(k);if(!s)return null;const near=[];for(let i=1;i<=7;i++){const o=slp(shift(k,-i));if(o)near.push(o.start)}
+  const parts=[['Time asleep',50*clamp(s.asleep/(S.sleep*60),0,1),50],['Few wake-ups',20*clamp(1-(s.aw/s.all-.03)/.17,0,1),20],['Deep sleep share',15*clamp(s.de/s.asleep/.2,0,1),15]];
+  if(near.length>=3)parts.push(['Steady bedtime',15*clamp(1-(Math.abs(s.start-avg(near))-15)/90,0,1),15]);
+  return{v:Math.round(sum(parts.map(p=>p[1]))/sum(parts.map(p=>p[2]))*100),parts}};
+const recovery=k=>{const r=rhr(k),b=base(k),s=sleepScore(k),l=loadOf(shift(k,-1)),p=[];if(r&&b)p.push(['Resting heart rate vs your normal',clamp(75-(r-b)*8),45]);if(s)p.push(['Last night’s sleep',s.v,40]);if(l!=null)p.push(['Easy day before',100-l*.7,15]);
+  return p.length>1&&p.some(x=>x[2]>15)?{v:Math.round(sum(p.map(x=>x[1]*x[2]))/sum(p.map(x=>x[2]))),p}:null};
+const word=v=>v==null?'No score yet':v>=80?'Ready for a hard day':v>=60?'Good for a normal day':v>=40?'Take it a bit easier':'Rest if you can';
+const energy=k=>{const d=day(k);if(!d.act)return null;const bmr=10*S.weight+6.25*S.height-5*S.age+(S.sex=='f'?-161:5),now=new Date(),part=k==today()?(now.getHours()*60+now.getMinutes())/1440:1,r=rhr(k)||60;let a=0;
+  d.act.forEach((x,q)=>{const h=(d.hr||[]).filter(y=>(y[0]/15|0)==q).map(y=>y[1]),b=avg(h),walk=.5*S.weight*x[3]/1000;let e=walk;if(b&&(b-r)/(maxHR()-r)>.4&&x[0]>60){const kj=S.sex=='f'?-20.4022+.4472*b-.1263*S.weight+.074*S.age:-55.0969+.6309*b+.1988*S.weight+.2017*S.age;e=Math.max(walk,kj/4.184*15-bmr/96)}a+=e});
+  return{rest:bmr*part,act:a,all:bmr*part+a,band:sum(d.act.map(x=>x[2]))}};
+
+// ---------- band protocol (service 0AF0) ----------
+const u16=(b,i)=>b[i]|b[i+1]<<8,u32=(b,i)=>(b[i]|b[i+1]<<8|b[i+2]<<16|b[i+3]<<24)>>>0,hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join(' ');
+const headDate=h=>{const y=u16(h,0),m=h[2],d=h[3];if(y<2015||y>2099||m<1||m>12||d<1||d>31)return null;return y+'-'+p2(m)+'-'+p2(d)};
+const parse={ // each takes the payloads of one day, returns [date, value] or null
+  act(p){if(p.length<3)return null;const k=headDate(p[0]);if(!k)return null;const off=u16(p[0],4)<1440?u16(p[0],4):0,step=p[0][6]||15,a=Array.from({length:96},()=>[0,0,0,0]);let n=0;
+    for(const b of p.slice(2))for(let j=0;j+5<=b.length;j+=5,n++){const q=(off+n*step)/15|0;if(q>95)break;a[q][0]+=u16(b,j)>>2&4095;a[q][1]+=u16(b,j+1)>>6&15;a[q][2]+=u16(b,j+2)>>2&1023;a[q][3]+=u16(b,j+3)>>4}
+    return[k,a]},
+  sleep(p){if(p.length<3)return null;const k=headDate(p[0]);if(!k)return null;const h=p[0],end=h[4]*60+h[5],tot=u16(h,6),n=h[8],it=[];if(h[4]>23||h[5]>59||!tot||tot>1200)return null;
+    for(const b of p.slice(2))for(let j=0;j+2<=b.length&&it.length<n;j+=2)if(b[j]>=1&&b[j]<=3&&b[j+1])it.push([b[j],b[j+1]]);const s=sum(it.map(x=>x[1]));return it.length&&Math.abs(s-tot)<=Math.max(20,tot*.1)?[k,{end,items:it}]:null},
+  hr(p){if(p.length<3)return null;const k=headDate(p[0]);if(!k)return null;let m=u16(p[0],4);if(m>=1440)m=0;const o=[];
+    for(const b of p.slice(2))for(let j=0;j+2<=b.length;j+=2){m+=b[j];if(m>=1440)break;if(b[j+1]>=30&&b[j+1]<=220)o.push([m,b[j+1]])}return o.length?[k,o]:null}};
+const B={state:'idle',msg:'',log:[],info:{},live:null};
+const note=t=>{B.log.push(new Date().toTimeString().slice(0,8)+' '+t);if(B.log.length>1500)B.log.shift()};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function send(ch,bytes){note('> '+hex(bytes));const v=new Uint8Array(bytes);await(ch.writeValueWithResponse?ch.writeValueWithResponse(v):ch.writeValue(v))}
+async function cmd(...b){let done;const got=new Promise(r=>done=r);B.want=v=>v[0]==b[0]&&v[1]==b[1]&&done(v);await send(B.w,b.concat(Array(20-b.length).fill(0)));const v=await Promise.race([got,wait(2500)]);B.want=null;return v}
+async function pull(k){const days=[];let cur=null,done,last=Date.now(),end=false;B.health=v=>{last=Date.now();if(v[0]!=8)return;if(v[1]==0xee){end=true;return}if(v[1]!=k)return;if(v[2]==1||!cur)days.push(cur=[]);cur.push(v.slice(4,4+Math.min(v[3]||0,v.length-4)))};
+  await send(B.hw,[8,k,1,0,0]);while(!end&&Date.now()-last<3000)await wait(40);B.health=null;return days}
+async function connect(any){
+  if(!navigator.bluetooth){B.msg=framed?'This preview can’t use Bluetooth. Open the downloaded file in Chrome, as described below.':/iPhone|iPad/.test(navigator.userAgent)?'Safari can’t reach the band. Open this page in the free Bluefy browser instead.':'This browser has no Web Bluetooth. Use Chrome on Android or a computer, or Bluefy on iPhone.';return draw()}
+  try{B.dev=await navigator.bluetooth.requestDevice(any?{acceptAllDevices:true,optionalServices:[0x0af0]}:{filters:[{namePrefix:'ID1'},{services:[0x0af0]}],optionalServices:[0x0af0]});B.dev.addEventListener('gattserverdisconnected',()=>{B.state='idle';B.live=null;B.msg='Band disconnected. Your synced data is kept.';note('disconnected');draw()});await sync()}
+  catch(e){B.state='idle';B.msg=e.name=='NotFoundError'?'No band chosen.':'Could not connect: '+e.message+' Close VeryFitPro, keep the band close and try again.';note('error '+e.message);draw()}}
+const say=t=>{B.msg=t;draw()};
+async function sync(){
+  B.state='busy';say('Connecting…');
+  if(!B.dev.gatt.connected){const g=await B.dev.gatt.connect(),s=await g.getPrimaryService(0x0af0);B.w=await s.getCharacteristic(0x0af6);B.hw=await s.getCharacteristic(0x0af1);
+    for(const id of[0x0af7,0x0af2]){const c=await s.getCharacteristic(id);c.addEventListener('characteristicvaluechanged',e=>{const d=e.target.value,v=[...new Uint8Array(d.buffer,d.byteOffset,d.byteLength)];note('< '+hex(v));B.want?.(v);B.health?.(v)});await c.startNotifications()}}
+  const i=await cmd(2,1);if(i){B.info.fw=i[4];B.info.id=u16(i,2);B.info.bat=i[7]}
+  const b=await cmd(2,5);if(b&&b[6]<=100&&b[6]){B.info.bat=b[6]}
+  const n=new Date();await cmd(3,1,n.getFullYear()&255,n.getFullYear()>>8,n.getMonth()+1,n.getDate(),n.getHours(),n.getMinutes(),n.getSeconds(),(n.getDay()+6)%7);
+  const got={act:0,sleep:0,hr:0},names={act:'movement',sleep:'sleep',hr:'heart rate'};let odd=0;
+  const next=structuredClone(real);
+  for(const[kind,now,old]of[['act',3,5],['sleep',4,6],['hr',7,8]])for(const k of[now,old]){say('Reading '+names[kind]+(k==old?' history…':'…'));const seen=new Set;
+    for(let t=0;t<(k==old?8:1);t++){let fresh=false;for(const p of await pull(k)){const r=parse[kind](p);if(!r){if(p.length>2)odd++;continue}if(r[0]>today()||seen.has(r[0]))continue;seen.add(r[0]);fresh=true;(next[r[0]]??={})[kind]=r[1];got[kind]++}if(!fresh)break}}
+  if(sum(Object.values(got)))real=next;const kept=save('db.days',real);navigator.storage?.persist?.().catch(()=>{});B.state='on';B.info.when=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});K=today();
+  say('Synced: '+Object.keys(got).map(x=>names[x]+' '+got[x]+(got[x]==1?' day':' days')).join(', ')+'.'+(odd?' '+odd+' block(s) could not be decoded; copy the sync log below.':'')+(kept?'':' Storage is blocked here, so copy a backup now.'))}
+async function liveToggle(){if(B.live){B.live=null;return draw()}B.live={v:0,h:[]};draw();while(B.live&&B.state=='on'){const v=await cmd(2,0xa0).catch(()=>null);if(!B.live)break;if(v&&v.length>=19){B.live.v=v[18];if(v[18]>=30)B.live.h.push(v[18]);B.live.steps=u32(v,2);if(V=='band')draw(true)}await wait(1500)}}
+
+// ---------- drawing ----------
+let K=today(),V='today',span=7,built='';
+const pol=(r,m)=>{const a=(m/1440*360-90)*Math.PI/180;return[(r*Math.cos(a)).toFixed(1),(r*Math.sin(a)).toFixed(1)]},arc=(r,a,b)=>'M'+pol(r,a)+'A'+r+' '+r+' 0 '+(b-a>720?1:0)+' 1 '+pol(r,b);
+const dial=k=>{const d=day(k),s=slp(k),rec=recovery(k);let o='<circle r="112" fill="none" stroke="var(--card)" stroke-width="12"/>';
+  for(let h=0;h<24;h+=3){const[x,y]=pol(170,h*60);o+=`<text x="${x}" y="${+y+5}" text-anchor="middle">${p2(h)}</text>`}
+  if(d.act){const mx=Math.max(600,...d.act.map(x=>x[0]));d.act.forEach((x,q)=>{const m=q*15+7.5;o+=x[0]?`<path d="M${pol(123,m)}L${pol(126+30*Math.sqrt(x[0]/mx),m)}" stroke="var(--step)" stroke-width="5" stroke-linecap="round"/>`:`<path d="M${pol(123,m)}L${pol(124.5,m)}" stroke="var(--line)" stroke-width="4"/>`})}
+  if(s){let m=s.start;s.items.forEach(([st,n])=>{o+=`<path d="${arc(112,m+1,Math.max(m+1.5,m+n-1))}" fill="none" stroke="${st==1?'var(--mute)':'var(--sleep)'}" stroke-width="${st==3?14:st==2?8:3}"/>`;m+=n})}
+  if(d.hr?.length){let p='',l=-99;d.hr.forEach(([m,b])=>{p+=(m-l>30?'M':'L')+pol(62+38*clamp((b-45)/110,0,1),m);l=m});o+=`<path class="draw" pathLength="1" d="${p}" fill="none" stroke="var(--heart)" stroke-width="2" stroke-linejoin="round"/>`}
+  return`<svg class="dial" id="dial" viewBox="-184 -184 368 368" role="img" aria-label="24-hour dial of sleep, heart rate and movement. Tap a time to read it."><g>${o}</g><path id="hand" stroke="var(--ink)" stroke-width="2" d=""/><text class="c1" id="c1" y="10" text-anchor="middle">${rec?rec.v:'–'}</text><text class="c2" id="c2" y="32" text-anchor="middle">Recovery</text></svg>`};
+const W=()=>Math.max(260,($('view').clientWidth>700?($('view').clientWidth-12)/2:$('view').clientWidth)-38);
+// bars: [label, value, tip]; optional goal line
+const bars=(a,c,o={})=>{const w=o.w||W(),h=o.h||120,mx=Math.max(o.goal||0,...a.map(x=>x[1]||0),1)*1.08,g=w/a.length,every=Math.ceil(a.length*38/w);return`<svg class="ch" viewBox="0 0 ${w} ${h+20}" role="img" aria-label="${esc(o.name||'Chart')}"><path d="M0 ${h}H${w}" stroke="var(--line)"/>${o.goal?`<path d="M0 ${h-o.goal/mx*h}H${w}" stroke="var(--mute)" stroke-dasharray="3 4"/>`:''}${a.map((x,i)=>{const v=(x[1]||0)/mx*h,bw=Math.min(24,Math.max(2,g-3)),X=i*g+(g-bw)/2,r=Math.min(4,v,bw/2);return`<g data-tip="${esc(x[2])}">${v?`<path fill="${c}" d="M${X} ${h}v${-(v-r)}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}v${v-r}z"/>`:''}<rect x="${i*g}" width="${g}" height="${h+20}" fill="transparent"/>${i%every==0?`<text x="${i*g+g/2}" y="${h+16}" text-anchor="middle">${esc(x[0])}</text>`:''}</g>`}).join('')}</svg>`};
+// line: [x 0..1, value, tip, label?]
+const line=(a,c,o={})=>{const w=o.w||W(),h=o.h||130,vs=a.map(x=>x[1]),lo=o.lo??Math.floor(Math.min(...vs)/5)*5-5,hi=o.hi??Math.ceil(Math.max(...vs)/5)*5+5,X=x=>30+x*(w-36),Y=v=>h-(v-lo)/(hi-lo)*h;let p='',l=-99;a.forEach(x=>{p+=(x[0]-l>(o.gap||9)?'M':'L')+X(x[0]).toFixed(1)+' '+Y(x[1]).toFixed(1);l=x[0]});
+  return`<svg class="ch" viewBox="0 0 ${w} ${h+20}" role="img" aria-label="${esc(o.name||'Chart')}">${[lo,(lo+hi)/2,hi].map(v=>`<path d="M30 ${Y(v)}H${w}" stroke="var(--line)"/><text x="0" y="${Y(v)+4}">${Math.round(v)}</text>`).join('')}${o.ref?`<path d="M30 ${Y(o.ref)}H${w}" stroke="var(--mute)" stroke-dasharray="3 4"/>`:''}<path class="draw" pathLength="1" d="${p}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${a.map((x,i)=>`<rect data-tip="${esc(x[2])}" x="${X(x[0])-Math.max(3,w/a.length/2)}" width="${Math.max(6,w/a.length)}" height="${h}" fill="transparent"/>`).join('')}${(o.ticks||[]).map(t=>`<text x="${X(t[0])}" y="${h+17}" text-anchor="${t[0]>.95?'end':t[0]<.05?'start':'middle'}">${t[1]}</text>`).join('')}</svg>`};
+const hypno=s=>{const w=W(),x=m=>56+m/s.all*(w-56);let m=0;const Y={1:6,2:40,3:74};return`<svg class="ch" viewBox="0 0 ${w} 126" role="img" aria-label="Sleep stages through the night">${[[1,'Awake'],[2,'Light'],[3,'Deep']].map(([n,t])=>`<text x="0" y="${Y[n]+17}">${t}</text><path d="M56 ${Y[n]+12}H${w}" stroke="var(--line)"/>`).join('')}${s.items.map(([st,n])=>{const r=`<rect data-tip="${['','Awake','Light','Deep'][st]} ${n} min from ${clock(s.start+m)}" x="${x(m)+1}" y="${Y[st]}" width="${Math.max(2,x(m+n)-x(m)-2)}" height="24" rx="4" fill="${st==1?'var(--mute)':'var(--sleep)'}" opacity="${st==2?.6:1}"/>`;m+=n;return r}).join('')}<text x="56" y="120">${clock(s.start)}</text><text x="${w}" y="120" text-anchor="end">${clock(s.end)}</text></svg>`};
+const meter=(t,v,max,c)=>`<div><div class="row"><span>${esc(t)}</span><span class="m">${Math.round(v)} of ${max}</span></div><div class="bar" style="--c:${c}"><i style="width:${clamp(v/max*100)}%"></i></div></div>`;
+const none=t=>`<p class="m">${t}</p>`,dayTicks=[[0,'00:00'],[.25,'06:00'],[.5,'12:00'],[.75,'18:00'],[1,'24:00']];
+const hrLine=k=>line(day(k).hr.map(([m,b])=>[m/1440,b,clock(m)+', '+b+' bpm']),'var(--heart)',{gap:.03,ticks:dayTicks,name:'Heart rate through the day'});
+const hourly=k=>{const a=day(k).act;return bars(Array.from({length:24},(_,h)=>{const n=sum(a.slice(h*4,h*4+4).map(x=>x[0]));return[p2(h),n,p2(h)+':00, '+num(n)+' steps']}),'var(--step)',{name:'Steps by hour',h:90})};
+const card=(h,b,i,c='')=>`<section class="card ${c}" style="--i:${i}">${h?`<h2>${h}</h2>`:''}${b}</section>`;
+const C={
+ recovery(k){const r=recovery(k);return r?`<div class="row"><div class="big">${r.v}<small>of 100</small></div><b>${word(r.v)}</b></div>`+r.p.map(x=>meter(x[0],x[1],100,'var(--act)')).join('')+(base(k)?'':none('Still learning your normal resting heart rate: '+nights(k)+' of 4 days so far.')):none('Needs a synced night, plus the day before. Wear the band to bed.')},
+ sleep(k){const s=slp(k),v=sleepScore(k);return s?`<div class="row"><div class="big">${v.v}<small>score</small></div><b>${dur(s.asleep)}</b></div>${hypno(s)}`:none('No sleep recorded for this night.')},
+ heart(k){const h=day(k).hr;if(!h?.length)return none('No heart-rate readings for this day.');const r=rhr(k),b=base(k);return`<div class="row"><div class="big">${num(r)}<small>bpm resting</small></div><span class="m">${b&&r?(Math.abs(r-b)<1?'At your normal':Math.abs(r-b).toFixed(0)+' bpm '+(r>b?'above':'below')+' normal'):''}</span></div>${hrLine(k)}`},
+ stress(k){const v=stress(k);if(v==null)return none('Needs daytime heart-rate readings while you sit still.');const t=v>=60?'High':v>=35?'Medium':'Low';return`<div class="row"><div class="big">${Math.round(v)}<small>of 100</small></div><b>${t}</b></div><div class="bar" style="--c:var(--heart)"><i style="width:${v}%"></i></div>`+none('How far your pulse sits above resting while you are not moving. Coffee, heat or illness raise it too.')},
+ activity(k){const n=steps(k);if(n==null)return none('No movement recorded.');const a=day(k).act;return`<div class="row"><div class="big">${num(n)}<small>steps</small></div><span class="m">${(sum(a.map(x=>x[3]))/1000).toFixed(1)} km, ${sum(a.map(x=>x[1]))} active min</span></div><div class="bar" style="--c:var(--step)"><i style="width:${clamp(n/S.steps*100)}%"></i></div>${hourly(k)}`},
+ energy(k){const e=energy(k);return e?`<div class="big">${num(e.all)}<small>kcal</small></div><div class="kv"><span>At rest</span><b>${num(e.rest)}</b><span>From activity</span><b>${num(e.act)}</b><span>Activity, by the band’s own count</span><b>${num(e.band)}</b></div>`:none('No movement recorded.')}};
+const range=(n,end=K)=>Array.from({length:n},(_,i)=>shift(end,i-n+1)),dl=k=>toDate(k).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),dn=k=>toDate(k).getDate()+'';
+const trend=(ks,f,c,o)=>{const a=ks.map(k=>[dn(k),f(k),dl(k)+': '+(f(k)==null?'no data':o.fmt(f(k)))]);return o.line?(()=>{const p=a.map((x,i)=>[i/(a.length-1),x[1],x[2]]).filter(x=>x[1]!=null);return p.length>1?line(p,c,{...o,ticks:[[0,dn(ks[0])],[1,dn(ks.at(-1))]]}):none('Not enough days yet.')})():bars(a,c,o)};
+const stats=ks=>{const f=g=>{const a=ks.map(g).filter(v=>v!=null);return a.length?avg(a):null},past=ks.filter(k=>k!=today());return{sleep:f(k=>slp(k)?.asleep),score:f(k=>sleepScore(k)?.v),rhr:f(rhr),rec:f(k=>recovery(k)?.v),stress:f(stress),steps:(a=>a.length?avg(a):null)(past.map(steps).filter(v=>v!=null)),load:f(loadOf),n:ks.filter(k=>D()[k]).length}};
+const report=()=>{const ks=range(span),a=stats(ks),b=stats(range(span,shift(K,-span))),f=[],diff=(x,y)=>x!=null&&y!=null?x-y:null;
+  const ds=diff(a.sleep,b.sleep),dr=diff(a.rhr,b.rhr),dt=diff(a.steps,b.steps);
+  const got=ks.map(k=>[k,recovery(k)?.v]).filter(x=>x[1]!=null).sort((x,y)=>y[1]-x[1]),short=ks.filter(k=>slp(k)&&slp(k).asleep<(S.sleep-1)*60).length;
+  if(a.sleep!=null)f.push(`You slept ${dur(a.sleep)} a night on average, against a goal of ${S.sleep} h.`+(short?` ${short} night${short>1?'s were':' was'} more than an hour short.`:''));
+  if(dr!=null)f.push(Math.abs(dr)<1?`Resting heart rate held steady at ${num(a.rhr)} bpm.`:`Resting heart rate ${dr<0?'fell':'rose'} ${Math.abs(dr).toFixed(1)} bpm to ${num(a.rhr)}.`+(dr>=3?' Poor sleep, hard training, alcohol or illness can do that.':''));
+  if(got.length>1)f.push(`Best recovery was ${dl(got[0][0])} (${got[0][1]}); lowest was ${dl(got.at(-1)[0])} (${got.at(-1)[1]}).`);
+  const st=ks.map(k=>slp(k)?.start).filter(v=>v!=null);if(st.length>2){const sp=Math.max(...st)-Math.min(...st);f.push(`Bedtime moved within a ${dur(sp)} window.`+(sp>90?' Narrowing it is the simplest way to lift your sleep score.':''))}
+  if(dt!=null)f.push(`Steps averaged ${num(a.steps)} on full days, ${num(Math.abs(dt))} ${dt<0?'fewer':'more'} than the ${span} days before.`);
+  const head=a.n<3?'Not enough days for a report yet':ds!=null&&Math.abs(ds)>=15?`You slept ${Math.round(Math.abs(ds))} minutes ${ds>0?'more':'less'} a night`:dr!=null&&Math.abs(dr)>=1.5?`Your resting heart rate ${dr<0?'came down':'went up'}`:'A steady stretch, much like the one before';
+  return{ks,a,b,f,head}};
+const views={
+ today:()=>`<div class="today"><div class="hero">${dial(K)}<div class="key"><span style="--c:var(--sleep)"><i></i>Sleep</span><span style="--c:var(--heart)"><i></i>Heart rate</span><span style="--c:var(--step)"><i></i>Steps</span></div><p class="m">Tap the dial to read any time of day</p></div><div class="cards">${S.order.filter(c=>!S.hide.includes(c)).map((c,i)=>card(CARDS[c],C[c](K),i)).join('')||none('All cards are hidden. Turn some on under Band.')}</div></div>`,
+ sleep:()=>{const s=slp(K),v=sleepScore(K),ks=range(14);return`<div class="cards">${s?card('Night of '+dl(shift(K,-1)),`<div class="row"><div class="big">${dur(s.asleep)}</div><span class="m">${clock(s.start)} to ${clock(s.end)}</span></div>${hypno(s)}<div class="kv"><span>Deep</span><b>${dur(s.de)}</b><span>Light, including REM</span><b>${dur(s.li)}</b><span>Awake</span><b>${dur(s.aw)}</b></div>`,0)+card('Why you scored '+v.v,v.parts.map(p=>meter(p[0],p[1],p[2],'var(--sleep)')).join(''),1):card('No sleep for this night',none('Wear the band to bed, then sync in the morning.'),0)}${card('Time asleep, last 14 nights',trend(ks,k=>slp(k)?.asleep/60||null,'var(--sleep)',{goal:S.sleep,fmt:v=>dur(v*60),name:'Hours asleep per night'})+none('The dashed line is your '+S.sleep+' h goal.'),2)}${card('What this can and can’t tell you',none('The band infers sleep from movement and pulse. Bedtime, wake time and total sleep are the useful numbers. Treat deep and light minutes as a rough trend; the band does not report REM.'),3)}</div>`},
+ heart:()=>{const h=day(K).hr,ks=range(14),p=stressPts(K);return`<div class="cards">${card('Heart rate',h?.length?`<div class="kv"><span>Resting</span><b>${num(rhr(K))} bpm</b><span>Average</span><b>${num(avg(h.map(x=>x[1])))} bpm</b><span>Highest</span><b>${Math.max(...h.map(x=>x[1]))} bpm</b></div>${hrLine(K)}`:none('No readings for this day.'),0)}${card('Resting heart rate, 14 days',trend(ks,rhr,'var(--heart)',{line:1,fmt:v=>v.toFixed(0)+' bpm',ref:base(K),name:'Resting heart rate trend'})+none(base(K)?'Dashed line: your normal, '+num(base(K))+' bpm.':'Your normal appears after 4 days.'),1)}${card('Stress estimate while still',p.length>1?line(p.map(([m,v])=>[m/1440,v,clock(m)+', '+Math.round(v)]),'var(--heart)',{lo:0,hi:100,gap:.03,ticks:dayTicks,name:'Stress estimate through the day'})+none('Built from pulse alone. The synced data has no beat-to-beat timing, so this is not an HRV stress score.'):none('Needs daytime readings.'),2)}${card('Training load, 14 days',trend(ks,loadOf,'var(--heart)',{fmt:v=>Math.round(v)+' of 100',name:'Daily training load'})+none('Minutes at raised heart rate, weighted by effort.'),3)}</div>`},
+ report:()=>{const r=report(),c=(t,x,y,u='',up)=>{const d=x!=null&&y!=null?x-y:null;return`<span>${t}</span><b>${x==null?'–':u=='t'?dur(x):num(x)+u}<br><span class="m">${d==null?'no earlier data':Math.abs(d)<(u=='t'?2:.5)?'no change':(d>0?'up ':'down ')+(u=='t'?Math.round(Math.abs(d))+' min':num(Math.abs(d)))}</span></b>`};
+  return`<div class="seg noprint" style="margin:8px 0 14px">${[7,30].map(n=>`<button data-span="${n}" aria-pressed="${span==n}">${n} days</button>`).join('')}</div><div class="cards">${card('',`<p class="m">${dl(r.ks[0])} to ${dl(r.ks.at(-1))}</p><p style="font-size:30px;line-height:1.1;font-weight:700">${r.head}</p><ul>${r.f.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`,0,'wide')}${card('Averages against the '+span+' days before',`<div class="kv">${c('Sleep',r.a.sleep,r.b.sleep,'t')}${c('Sleep score',r.a.score,r.b.score)}${c('Recovery',r.a.rec,r.b.rec)}${c('Resting heart rate',r.a.rhr,r.b.rhr,' bpm')}${c('Stress estimate',r.a.stress,r.b.stress)}${c('Steps',r.a.steps,r.b.steps)}</div>`,1)}${card('Recovery',trend(r.ks,k=>recovery(k)?.v??null,'var(--act)',{fmt:v=>v+' of 100',name:'Recovery per day'}),2)}${card('Steps',trend(r.ks,steps,'var(--step)',{goal:S.steps,fmt:v=>num(v)+' steps',name:'Steps per day'}),3)}${card('Every day in numbers',`<table><tr><th>Day<th>Sleep<th>Rest HR<th>Steps<th>Recov.</tr>${[...r.ks].reverse().map(k=>`<tr><td>${toDate(k).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}<td>${slp(k)?(slp(k).asleep/60).toFixed(1)+' h':'–'}<td>${num(rhr(k))}<td>${num(steps(k))}<td>${recovery(k)?.v??'–'}</tr>`).join('')}</table>`,4)}</div><div class="row noprint" style="margin-top:14px;justify-content:start"><button class="go" id="copyRep">Copy report</button>${framed?'':'<button id="print">Print or save as PDF</button>'}</div><p class="m" style="margin-top:12px">Wellness estimates, not medical measurements.</p>`},
+ band:()=>{const on=B.state=='on',busy=B.state=='busy',L=B.live;return`<div class="cards">${card(on?esc(B.dev.name||'Band')+' connected':'Connect your band',`${on?`<div class="kv"><span>Battery</span><b>${B.info.bat??'–'}%</b><span>Firmware</span><b>${B.info.fw??'–'}</b><span>Last sync</span><b>${B.info.when||'–'}</b></div>`:none('Force-stop VeryFitPro first: the band talks to one app at a time. Then wake the band and connect.')}<p role="status">${esc(B.msg)}</p><div class="row" style="justify-content:start"><button class="go" id="con" ${busy?'disabled':''}>${busy?'Working…':on?'Sync now':'Connect and sync'}</button>${on?'<button id="find">Buzz my band</button>':busy?'':'<button id="any">Show all devices</button>'}</div>${on?`<div class="row"><div class="big">${L?(L.v>=30?`<span class="beat">${L.v}</span>`:'…'):'–'}<small>bpm live</small></div><button id="live">${L?'Stop':'Start live'}</button></div>${L&&L.v<30?none('No reading yet. Open the heart-rate screen on the band.'):''}`:''}`,0)}
+ ${card('Theme',`<div class="looks">${['daybreak','graphite','lagoon','paper','apricot'].map(l=>`<button data-look="${l}" data-set aria-pressed="${S.look==l}"><i></i>${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}</div><label class="f">Animations<input type="checkbox" id="s-motion" ${S.motion?'checked':''}></label><label class="f">Compact cards<input type="checkbox" id="s-tight" ${S.tight?'checked':''}></label>`,1)}
+ ${card('Cards on Today',S.order.map((c,i)=>`<div class="ord"><input type="checkbox" id="c-${c}" data-card="${c}" ${S.hide.includes(c)?'':'checked'} aria-label="Show ${CARDS[c]}"><span>${CARDS[c]}</span><button data-mv="${i},-1" ${i?'':'disabled'} aria-label="Move ${CARDS[c]} up">↑</button><button data-mv="${i},1" ${i<S.order.length-1?'':'disabled'} aria-label="Move ${CARDS[c]} down">↓</button></div>`).join(''),2)}
+ ${card('You and your goals',none('Calories, load and stress all depend on these, so set them first.')+[['age','Age',14,99],['weight','Weight, kg',30,250],['height','Height, cm',120,230],['steps','Daily steps goal',1000,50000],['sleep','Sleep goal, hours',5,11]].map(([k,t,a,b])=>`<label class="f">${t}<input type="number" inputmode="decimal" id="s-${k}" min="${a}" max="${b}" step="${k=='sleep'?.5:1}" value="${S[k]}"></label>`).join('')+`<label class="f">Formula for<select id="s-sex"><option value="m" ${S.sex=='m'?'selected':''}>Men</option><option value="f" ${S.sex=='f'?'selected':''}>Women</option></select></label>`,3)}
+ ${card('Your data',none('Stays in this browser. Nothing is uploaded. Back it up before clearing browser data.')+`<div class="row" style="justify-content:start"><button id="cpb">Copy backup</button>${framed?'':'<button id="exp">Save as file</button>'}${isReal()?'<button id="wipe">Delete my data</button>':''}</div><input type="file" id="file" accept=".json,application/json" hidden><details><summary>Restore a backup</summary><textarea id="paste" rows="4" aria-label="Paste your backup text" placeholder="Paste your backup text here"></textarea><div class="row" style="justify-content:start;margin-top:8px"><button id="imt">Restore pasted text</button><button id="imp">Choose a file</button></div></details><details><summary>Sync log</summary><p class="m">If sleep or heart rate looks wrong, copy this and send it to Claude to fix the decoder.</p><pre>${esc(B.log.slice(-40).join('\n')||'Empty until you sync.')}</pre><button id="copyLog">Copy full log</button></details>`,4)}</div>`}};
+const NAV={today:['Today','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],sleep:['Sleep','<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>'],heart:['Heart','<path d="M3 12h4l3-7 4 14 3-7h4"/>'],report:['Report','<path d="M5 20V11M12 20V4M19 20v-6"/>'],band:['Band','<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V2h6v4M9 18v4h6v-4"/>']};
+function draw(quiet){document.documentElement.dataset.look=S.look;$('app').className='app'+(S.tight?' tight':'')+(S.motion?'':' still');
+  const id=V+K+span,open=[...$('view').querySelectorAll('details')].map(d=>d.open);const same=quiet===true||(V=='band'&&built==id);if(same)$('app').classList.add('still');
+  $('view').innerHTML=views[V]();if(same)$('view').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);if(!same){$('view').style.animation='none';void $('view').offsetWidth;$('view').style.animation=''}built=id;
+  const dated=V!='band';$('ttl').textContent=V=='band'?'Band and settings':V=='report'?'Your report':K==today()?(V=='today'?'Today':NAV[V][0]):dl(K);
+  $('prev').hidden=$('next').hidden=!dated;$('next').disabled=K>=today();$('note').hidden=isReal();$('noteGo').hidden=V=='band';
+  $('nav').innerHTML=Object.entries(NAV).map(([k,[t,p]])=>`<a href="#${k}" ${k==V?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${t}</a>`).join('');
+  const m=document.querySelector('meta[name=theme-color]');m.content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()}
+const go=()=>{const h=location.hash.slice(1);V=views[h]?h:'today';scrollTo(0,0);draw()};
+const copy=async(t,b)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Copy was blocked'}setTimeout(()=>b.textContent=o,1600)};
+const backup=()=>JSON.stringify({app:'daybreak',settings:S,days:real});
+const restore=text=>{try{const j=JSON.parse(text);if(j.app!='daybreak'||typeof j.days!='object')throw 0;for(const[k,d]of Object.entries(j.days))if(/^\d{4}-\d\d-\d\d$/.test(k)&&(!d.act||d.act.every(x=>x.every(Number.isFinite)))&&(!d.hr||d.hr.every(x=>x.every(Number.isFinite)))&&(!d.sleep||(Number.isFinite(d.sleep.end)&&d.sleep.items.every(x=>x.every(Number.isFinite)))))real[k]=d;save('db.days',real);say('Backup restored.')}catch{say('That file is not a Daybreak backup.')}};
+const setS=()=>{save('db.settings',S);draw()};
+const read=(e,svg)=>{const r=svg.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;let m=(Math.atan2(y,x)*180/Math.PI+90+360)%360*4;const d=day(K),h=(d.hr||[]).reduce((b,c)=>Math.abs(c[0]-m)<Math.abs((b?.[0]??1e9)-m)?c:b,null),q=d.act?.[m/15|0],s=slp(K);let st='';if(s)for(const off of[m,m-1440]){let t=s.start;for(const[a,n]of s.items){if(off>=t&&off<t+n)st=['','awake','light sleep','deep sleep'][a];t+=n}}
+  $('hand').setAttribute('d','M'+pol(56,m)+'L'+pol(160,m));$('c1').textContent=h&&Math.abs(h[0]-m)<15?h[1]:'–';$('c2').textContent='bpm at '+clock(m);const t=[st,q&&q[0]?num(q[0])+' steps':''].filter(Boolean).join(', ');tip(t,e)};
+let tipT;const tip=(t,e)=>{const n=$('tip');if(!t){n.style.opacity=0;return}n.textContent=t;n.style.opacity=1;const w=n.offsetWidth;n.style.left=clamp(e.clientX-w/2,8,innerWidth-w-8)+'px';n.style.top=Math.max(8,e.clientY-52)+'px';clearTimeout(tipT);tipT=setTimeout(()=>n.style.opacity=0,2200)};
+document.addEventListener('pointermove',e=>{const d=e.target.closest?.('#dial');if(d)return read(e,d);const t=e.target.closest?.('[data-tip]');if(t)tip(t.dataset.tip,e)});
+document.addEventListener('click',async e=>{const d=e.target.closest('#dial');if(d)return read(e,d);const q=e.target.closest('[data-tip]');if(q)return tip(q.dataset.tip,e);const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.look&&'set'in b.dataset){S.look=b.dataset.look;return setS()}if(b.dataset.span){span=+b.dataset.span;return draw()}
+  if(b.dataset.mv){const[i,n]=b.dataset.mv.split(',').map(Number);[S.order[i],S.order[i+n]]=[S.order[i+n],S.order[i]];return setS()}
+  switch(b.id){case'prev':K=shift(K,-1);return draw();case'next':K=shift(K,1);return draw();case'noteGo':location.hash='band';return;
+   case'con':if(B.state=='on'){B.live=null;return sync().catch(x=>{B.state=B.dev.gatt.connected?'on':'idle';say('Sync stopped: '+x.message)})}return connect(false);case'any':return connect(true);
+   case'find':await cmd(6,4,0);setTimeout(()=>cmd(6,4,1).catch(()=>{}),4000);return;case'live':return liveToggle();
+   case'copyLog':return copy(B.log.join('\n'),b);case'copyRep':{const r=report();return copy((isReal()?'':'(Sample data)\n')+r.head+'\n'+dl(r.ks[0])+' to '+dl(r.ks.at(-1))+'\n\n'+r.f.map(x=>'- '+x).join('\n'),b)}case'print':return print();
+   case'cpb':return copy(backup(),b);case'imt':return restore($('paste').value);case'exp':{const t=backup(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='daybreak-backup.json';a.click();return}
+   case'imp':return $('file').click();case'wipe':if(b.dataset.sure){real={};save('db.days',real);K=today();return draw()}b.dataset.sure=1;b.textContent='Tap again to delete';return}});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id=='file'){restore(await t.files[0].text());return}
+  if(t.dataset.card){S.hide=t.checked?S.hide.filter(x=>x!=t.dataset.card):[...S.hide,t.dataset.card];return setS()}
+  if(!t.id.startsWith('s-'))return;const k=t.id.slice(2);if(t.type=='checkbox')S[k]=t.checked;else if(k=='sex')S.sex=t.value;else{const v=+t.value;if(t.value===''||!Number.isFinite(v)){t.value=S[k];return}S[k]=clamp(v,+t.min,+t.max)}setS()});
+addEventListener('hashchange',go);let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!=rw){rw=innerWidth;draw(true)}});go();
+if(!framed&&location.protocol.startsWith('http')&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
