@@ -18,9 +18,11 @@ function reply(id,v){__w.push([id,v]);
   const ps=[[...h,0,0,15,60,22],Array(16).fill(0)];for(let i=0;i<s.length;i+=15)ps.push(s.slice(i,i+15));stream(k,ps)}
  else if(k==4||k==6){const it=[2,60,3,40,2,90,1,5,2,120,3,30,2,75];const tot=420;stream(k,[[...h,7,10,lo(tot),hi(tot),7,3],[4,2,1,0,0,0,0],it])}
  else if(k==7||k==8){const it=[];for(let i=0;i<100;i++)it.push(5,55+i%20);const ps=[[...h,0,0,55,100,0,15],Array(9).fill(0)];for(let i=0;i<it.length;i+=16)ps.push(it.slice(i,i+16));stream(k,ps)}}
-const ch={};for(const i of[0xaf6,0xaf7,0xaf1,0xaf2])ch[i]=mk(i);
-const gatt={connected:false,connect:async()=>{gatt.connected=true;return{getPrimaryService:async()=>({getCharacteristic:async i=>ch[i]})}}};
-Object.defineProperty(navigator,'bluetooth',{value:{requestDevice:async()=>({name:'ID115Plus HR',gatt,addEventListener(){}})}});}
+// Like Bluefy: anything but a full lowercase UUID string rejects with an empty error
+const num=u=>{if(typeof u!='string'||!/^0000[0-9a-f]{4}-0000-1000-8000-00805f9b34fb$/.test(u))throw{};return parseInt(u.slice(4,8),16)};
+const ch={};for(const i of[0xaf6,0xaf7,0xaf1,0xaf2])ch[i]=mk(i);let tries=0;
+const gatt={connected:false,disconnect(){gatt.connected=false},connect:async()=>{if(window.__down)throw{};if(++tries==1)throw 'busy';gatt.connected=true;return{getPrimaryService:async u=>(num(u),{getCharacteristic:async i=>ch[num(i)]})}}};
+Object.defineProperty(navigator,'bluetooth',{value:{requestDevice:async o=>(o.optionalServices.concat(...(o.filters||[]).map(f=>f.services||[])).forEach(num),{name:'ID115Plus HR',gatt,addEventListener(){}})}});}
 """
 ROOT=Path(__file__).resolve().parent.parent;SHOTS=ROOT/'tests/shots';SHOTS.mkdir(exist_ok=True)
 class H(http.server.SimpleHTTPRequestHandler):
@@ -49,6 +51,9 @@ with sync_playwright() as p:
     q.click('#live');q.wait_for_timeout(2500);print('live',q.inner_text('.beat'));
     q.evaluate("location.hash='today'");q.wait_for_timeout(1500);q.screenshot(path=SHOTS/'synced.png')
     assert all(x['act'][40]==[1000,10,40,720] and x['sleep']['end']==430 and len(x['hr'])==100 for x in d.values()) and len(d)==2
+    # a band that never connects gives a readable reason and opens the log
+    e=c2.new_page();e.goto(URL+'#band');e.evaluate('window.__down=1');e.click('#con');e.wait_for_function("document.body.innerText.includes('connect failed')",timeout=20000)
+    t=e.inner_text('[role=status]:not(#tip)');print(t);assert 'undefined' not in t and e.evaluate("document.getElementById('log').open");e.close()
     # a pasted backup restores the same days
     bk=json.dumps({'app':'daybreak','days':d});q.evaluate("localStorage.removeItem('db.days')");q.goto(URL+'?r#band');q.wait_for_timeout(500)
     q.click('text=Restore a backup');q.fill('#paste',bk);q.click('#imt');q.wait_for_function("document.body.innerText.includes('Backup restored')")

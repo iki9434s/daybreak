@@ -1,5 +1,5 @@
 // Newest version first; the saved copy is used only when offline.
-const CACHE = 'daybreak-v1';
+const CACHE = 'daybreak-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
