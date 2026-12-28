@@ -30,26 +30,37 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(ROOT)));threading.Thread(target=srv.serve_forever,daemon=True).start()
 URL=f'http://localhost:{srv.server_port}/'
-ALL='today sleep heart train band breathe journal report faces alarms wrist care looks cards you data'.split()
+ALL='today sleep heart train band breathe journal report recovery move week trends faces alarms wrist care looks cards you data'.split()
 def shot(pg,n):pg.screenshot(path=SHOTS/f'{n}.png')
 def go(pg,v):pg.evaluate(f"location.hash='{v}'");pg.wait_for_timeout(250)
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chrome'),channel=None if shutil.which('google-chrome') or shutil.which('chrome') else 'chrome',args=['--no-sandbox'])
+    b=p.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chrome'),channel=None if shutil.which('google-chrome') or shutil.which('chrome') else 'chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     errs=[]
     def page(c):
         g=c.new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.on('dialog',lambda d:d.dismiss());return g
     # 1. every screen, sample data, small phone
-    c=b.new_context(viewport={'width':375,'height':812},device_scale_factor=1.5,timezone_id='Europe/Berlin');pg=page(c);pg.goto(URL);pg.wait_for_timeout(1700)
+    c=b.new_context(viewport={'width':375,'height':812},device_scale_factor=1.5,timezone_id='Europe/Berlin');pg=page(c);pg.goto(URL);pg.wait_for_selector('#sheet .mark')
+    assert pg.evaluate('SKY.ok()');shot(pg,'intro')
+    for _ in range(3):pg.click('[data-act=nx]')
+    pg.click('[data-act=skip]');assert not pg.is_visible('#sheet');pg.wait_for_timeout(1700)
     for v in ALL:
         go(pg,v);pg.wait_for_timeout(1300)
         assert pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),v+' overflows'
         assert not pg.evaluate("/NaN|undefined|Infinity|\\[object/.test(document.getElementById('view').innerHTML)"),v+' shows a bad value'
         h=pg.evaluate("document.documentElement.scrollHeight");pg.set_viewport_size({'width':375,'height':min(h,4200)});shot(pg,v);pg.set_viewport_size({'width':375,'height':812})
-    for l in ['paper','lagoon']:
+    go(pg,'today');pg.click('#orbE');assert 'eclipse' in pg.inner_text('#sheet');pg.click('[data-act=shut]')
+    for q_ in ['mood,4','sore,2','sleepq,5']:pg.click(f'[data-act=ask][data-v="{q_}"]')
+    assert pg.evaluate('checks[today()].mood')==4 and not pg.is_visible('.ask')
+    pg.evaluate('scrollTo(0,0)');box=pg.locator('#ridge').bounding_box();pg.mouse.click(box['x']+box['width']*.1,box['y']+90);assert 'bpm' in pg.inner_text('#tip')
+    e=pg.evaluate("Array.from({length:30},(_,i)=>powerNow(shift(today(),-i-1)))");assert all(3<=x<=70 for x in e),e
+    go(pg,'week');pg.click('[data-act=goal][data-v="work,1"]');assert pg.evaluate('S.goals.work')==4
+    go(pg,'trends');pg.click('[data-act=tr][data-v="365"]');pg.wait_for_timeout(300);assert pg.evaluate("!/NaN|undefined/.test(document.getElementById('view').innerHTML)")
+    t=pg.evaluate("(()=>{const a=performance.now();draw();return performance.now()-a})()");print('slowest redraw',round(t),'ms')
+    for l in ['paper','eclipse']:
         go(pg,'looks');pg.click(f'[data-look={l}][data-act]');go(pg,'today');pg.wait_for_timeout(900);shot(pg,'look-'+l)
     print('screens ok')
     # 2. sync
-    c2=b.new_context(viewport={'width':375,'height':812},timezone_id='Europe/Berlin');c2.add_init_script(MOCK);q=page(c2);q.goto(URL+'#band');q.click('#con')
+    c2=b.new_context(viewport={'width':375,'height':812},timezone_id='Europe/Berlin');c2.add_init_script("localStorage['db.settings']||=JSON.stringify({v3:1,seen:1})");c2.add_init_script(MOCK);q=page(c2);q.goto(URL+'#band');q.click('#con')
     q.wait_for_function("document.body.innerText.includes('Synced')",timeout=60000);print(q.inner_text('#msg'))
     d=json.loads(q.evaluate("localStorage.getItem('db.days')"));assert len(d)==2 and all(x['act'][40]==[1000,10,40,720] and x['sleep']['end']==430 and len(x['hr'])==100 for x in d.values())
     # 3. reload and dropout both reconnect without a tap; Disconnect stays disconnected
@@ -71,6 +82,10 @@ with sync_playwright() as p:
     bk=q.evaluate('backup()');go(q,'data');q.click('#wipe');q.click('#wipe');assert q.evaluate('Object.keys(real).length')==0
     go(q,'data');q.fill('#paste','{bad');q.click('#imt');assert 'not a Daybreak' in q.inner_text('#msg')
     q.fill('#paste',bk);q.click('#imt');assert 'restored' in q.inner_text('#msg');assert json.loads(q.evaluate("localStorage.getItem('db.days')"))==d;assert q.evaluate("workouts.length==1&&Object.values(journal)[0][0]=='coffee'")
+    # 7a. a plain heart-rate strap: live pulse, no settings
+    h=c2.new_page();h.on('pageerror',lambda e:errs.append(str(e)));h.add_init_script('''{let cb;const c={addEventListener:(t,f)=>cb=f,startNotifications:async()=>{setInterval(()=>cb({target:{value:new DataView(new Uint8Array([0,88]).buffer)}}),300)}};window.__none=1;
+      const g={connected:false,connect:async()=>(g.connected=true,{getPrimaryService:async()=>({getCharacteristic:async()=>c})})};navigator.bluetooth.requestDevice=async()=>({id:'s',name:'Strap',gatt:g,addEventListener(){}})}''')
+    h.evaluate("1");h.goto(URL+'#band');h.wait_for_timeout(400);h.click('[data-act=strap]');h.wait_for_function("B.state=='on'");go(h,'heart');h.click('[data-act=live]');h.wait_for_function("document.getElementById('live').textContent=='88'");go(h,'faces');h.click('[data-act=face][data-v="1"]');assert 'no settings' in h.inner_text('#toast');h.close();print('heart-rate strap ok')
     # 7. a year of data still fits browser storage
     print('one day is about',q.evaluate('Math.round(JSON.stringify(sample[shift(today(),-3)]).length)'),'bytes')
     # 8. Disconnect holds, failure is readable, no remembered band falls back to the picker

@@ -1,0 +1,30 @@
+name: Band report
+description: Tell us whether your band works
+title: "[Band] "
+body:
+  - type: input
+    id: model
+    attributes: {label: Band model, description: The name shown in the Bluetooth list, placeholder: "ID115Plus HR"}
+    validations: {required: true}
+  - type: input
+    id: phone
+    attributes: {label: "Phone or computer, and browser", placeholder: "iPhone 11, Bluefy"}
+    validations: {required: true}
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works?
+      options:
+        - label: Connects
+        - label: Steps are right
+        - label: Sleep is right
+        - label: Heart rate is right
+        - label: Alarms
+        - label: Watch faces
+        - label: Buzz my band
+  - type: textarea
+    id: log
+    attributes: {label: Sync log, description: "Band, Data and backup, Copy full log. It contains your readings from that sync, so only paste it if you are happy for it to be public.", render: text}
+  - type: textarea
+    id: notes
+    attributes: {label: Anything else}
