@@ -22,7 +22,7 @@ with sync_playwright() as p:
         g.goto(f'http://localhost:{srv.server_port}/#{view}');g.add_style_tag(content='#note{display:none!important}');g.evaluate(js or '0');g.wait_for_timeout(500);g.evaluate(f'scrollTo(0,{y})');g.wait_for_timeout(6500);g.screenshot(path=f'/tmp/{name}.png');c.close()
     for n,h in [('dawn',6),('noon',13),('dusk',18),('night',22)]:shot(n,h)
     strip(['dawn','noon','dusk','night'],'sky.jpg','#05080f')
-    shot('a',18,y=560);shot('b',22,'sleep');shot('c',13,'heart',y=250);shot('d',18,look='eclipse');strip(['a','b','c','d'],'screens.jpg','#05080f')
+    shot('a',18,'stress');shot('b',18,'heart',js="zoomTo('heart',870,6)");shot('c',22,'sleep');shot('d',18,look='eclipse');strip(['a','b','c','d'],'screens.jpg','#05080f')
     shot('icon',22,look='aurora',size=(390,844),js="document.querySelectorAll('header,nav,.week,.rw,.hrs,.say,.scores,.orb *').forEach(e=>e.style.visibility='hidden')")
     g=Image.open('/tmp/icon.png').convert('RGB');cx,cy=390,2*(60+0);
     # centre on the darkest disc: the orb is always horizontally centred

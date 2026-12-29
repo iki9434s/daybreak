@@ -13,7 +13,7 @@ const B={state:'idle',msg:'',log:[],info:{},live:null};
 const note=t=>{B.log.push(new Date().toTimeString().slice(0,8)+' '+t);if(B.log.length>1500)B.log.shift()};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // Bluefy (iPhone) only accepts full lowercase 128-bit UUID strings; numbers make it fail with a blank error.
-const VERSION='3.0.3',uuid=n=>'0000'+n+'-0000-1000-8000-00805f9b34fb',SVC=uuid('0af0');
+const VERSION='4.0',uuid=n=>'0000'+n+'-0000-1000-8000-00805f9b34fb',SVC=uuid('0af0');
 const why=e=>{if(e==null)return'no details given';if(typeof e!='object')return String(e);const t=[e.name,e.message].filter(Boolean).join(': ');if(t)return t;try{const j=JSON.stringify(e);return j&&j!='{}'?j:'no details given'}catch{return'no details given'}};
 const step=async(name,f,ms=15000)=>{note('step: '+name);let t;try{return await Promise.race([f(),new Promise((_,no)=>t=setTimeout(()=>no(new Error('timed out')),ms))])}catch(e){const x=new Error(name+' failed ('+why(e)+')');x.name=e?.name||'Error';throw x}finally{clearTimeout(t)}};
 async function send(ch,bytes){note('> '+hex(bytes));const v=new Uint8Array(bytes);if(ch.writeValueWithResponse)try{return await ch.writeValueWithResponse(v)}catch(e){note('write retry: '+why(e));if(!ch.writeValue)throw e}await ch.writeValue(v)}
@@ -48,7 +48,7 @@ async function connectHR(){if(!navigator.bluetooth)return connect(false);B.log=[
   try{B.dev=await navigator.bluetooth.requestDevice({filters:[{services:[HRS]}],optionalServices:[HRS]});B.kind='hr';B.ready=false;note('chosen: '+(B.dev.name||'unnamed'));hook();await openHR()}catch(e){failed(e)}}
 async function openHR(){B.err=false;B.state='busy';say('Connecting…');const g=await step('connect',()=>B.dev.gatt.connect()),v=await step('find heart-rate service',()=>g.getPrimaryService(HRS)),c=await step('open heart rate',()=>v.getCharacteristic(HRM));B.ch=[c];
   c.addEventListener('characteristicvaluechanged',e=>{const d=e.target?.value||c.value;if(!d)return;const b=d.getUint8(0)&1?d.getUint16(1,true):d.getUint8(1);B.now={t:Date.now(),bpm:b>=30&&b<=230?b:0,steps:0};B.hear.forEach(f=>f(B.now))});
-  await step('listen',()=>c.startNotifications());B.ready=true;B.state='on';B.info={};say('Connected. Live pulse works in workouts, breathing and Heart. This sensor has no history to sync.')}
+  await step('listen',()=>c.startNotifications());B.ready=true;B.state='on';B.info={};say('Connected. Live pulse works in Heart and Breathe. This sensor has no history to sync.')}
 async function sync(tries=3){
   if(B.kind=='hr')return openHR();
   B.err=false;B.state='busy';say('Connecting…');

@@ -8,7 +8,7 @@
 
 The picture is your data. The ring of light around the eclipse is your energy, the stars are last night's sleep, and the mountains are your heart rate since midnight. The colours follow the real time of day.
 
-![Scores, sleep, heart rate and the Eclipse theme](docs/screens.jpg)
+![Stress, heart rate, sleep and the Eclipse theme](docs/screens.jpg)
 
 *Pictures show sample data.*
 
@@ -18,7 +18,7 @@ The picture is your data. The ring of light around the eclipse is your energy, t
 |---|---|
 | ID115 Plus HR | Connects and syncs. Used by the author |
 | Other ID115 bands, and VeryFitPro bands with Bluetooth service `0AF0` | Experimental. Please [report how it goes](https://github.com/smitsidapara/daybreak/issues/new?template=band-report.yml) |
-| Chest straps and bands that broadcast standard heart rate | Live pulse only, for workouts and breathing. No sleep or history |
+| Chest straps and bands that broadcast standard heart rate | Live pulse only, on the Heart and Breathe screens. No sleep or history |
 | Xiaomi, Amazfit, Fitbit, Garmin, WHOOP, Oura, Apple Watch | Not supported |
 
 The simplest test: if your band used the **VeryFitPro** app, it is worth a try.
@@ -55,11 +55,11 @@ Then open **https://smitsidapara.github.io/daybreak/**
 
 ## What you get
 
-- **Today:** energy through the day, recovery, sleep and activity scores, an effort target that fits your recovery, and one clear piece of advice
+- **Today:** energy through the day, recovery, sleep, stress and activity scores, an effort target that fits your recovery, and one clear piece of advice
 - **Sleep:** stages, score, sleep debt, a bedtime for tonight, your rhythm over two weeks
-- **Heart:** live pulse, resting trend, zones, stress estimate, training load, rough cardio fitness
-- **Train:** live workouts with zones, personal bests, guided breathing
-- **Trends:** 3 months, 1 year, and a 7 or 30 day report
+- **Stress:** the day in calm, low, medium and high, the moments that stood out, which hours are usually tense, and guided breathing
+- **Heart:** slide a finger along the day or pick an exact time to read your pulse, zoom from a day to an hour, hour-by-hour ranges, resting trend
+- **Trends:** 3 months, 1 year, personal bests, and a 7 or 30 day report
 - **Journal and weekly plan:** see which habits go with better mornings
 - **Band controls:** built-in watch faces, alarms, move reminders, do not disturb, raise to wake, wrist, orientation, find my band
 - **Eight themes**, including Living sky and Eclipse
@@ -100,6 +100,7 @@ No build step and no dependencies. Serve the folder and open it:
 | `js/core.js` | Settings, sample data, all the formulas |
 | `js/band.js` | Bluetooth: connecting, syncing, decoding, band settings |
 | `js/charts.js` | Charts and cards |
+| `js/scope.js` | The slide-to-read chart, stress levels and moments |
 | `js/sky.js` | The WebGL sky |
 | `js/views.js`, `js/app.js` | Screens and actions |
 

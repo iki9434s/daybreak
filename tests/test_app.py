@@ -30,7 +30,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(ROOT)));threading.Thread(target=srv.serve_forever,daemon=True).start()
 URL=f'http://localhost:{srv.server_port}/'
-ALL='today sleep heart train band breathe journal report recovery move week trends faces alarms wrist care looks cards you data'.split()
+ALL='today sleep stress heart band breathe journal report recovery move week trends faces alarms wrist care looks cards you data'.split()
 def shot(pg,n):pg.screenshot(path=SHOTS/f'{n}.png')
 def go(pg,v):pg.evaluate(f"location.hash='{v}'");pg.wait_for_timeout(250)
 with sync_playwright() as p:
@@ -53,11 +53,24 @@ with sync_playwright() as p:
     assert pg.evaluate('checks[today()].mood')==4 and not pg.is_visible('.ask')
     pg.evaluate('scrollTo(0,0)');box=pg.locator('#ridge').bounding_box();pg.mouse.click(box['x']+box['width']*.1,box['y']+90);assert 'bpm' in pg.inner_text('#tip')
     e=pg.evaluate("Array.from({length:30},(_,i)=>powerNow(shift(today(),-i-1)))");assert all(3<=x<=70 for x in e),e
-    go(pg,'week');pg.click('[data-act=goal][data-v="work,1"]');assert pg.evaluate('S.goals.work')==4
+    go(pg,'week');pg.click('[data-act=goal][data-v="breathe,1"]');assert pg.evaluate('S.goals.breathe')==4
     go(pg,'trends');pg.click('[data-act=tr][data-v="365"]');pg.wait_for_timeout(300);assert pg.evaluate("!/NaN|undefined/.test(document.getElementById('view').innerHTML)")
     t=pg.evaluate("(()=>{const a=performance.now();draw();return performance.now()-a})()");print('slowest redraw',round(t),'ms')
+    # the explorer: drag, step, exact time, zoom, hour list, pan, redraw keeps the place
+    pg.evaluate("K=shift(today(),-1)");go(pg,'heart');pg.wait_for_timeout(500);b0=pg.locator('[data-scope=heart]').bounding_box();v=lambda i='heart':pg.inner_text(f'#sc-{i} .v')
+    pg.mouse.move(b0['x']+60,b0['y']+90);pg.mouse.down();pg.mouse.move(b0['x']+150,b0['y']+95,steps=5);pg.mouse.up();t=pg.input_value('#t-heart');want=150/(b0['width']-30)*1440
+    assert abs(int(t[:2])*60+int(t[3:])-want)<12,(t,want)
+    pg.mouse.move(5,5);pg.fill('#t-heart','14:35');real=pg.evaluate("day(K).hr.find(x=>x[0]==875)[1]");assert v()==str(real),(v(),real);assert 'resting' in pg.inner_text('#sc-heart .ro .m')
+    pg.evaluate("document.activeElement.blur()");pg.click('[data-act=scStep][data-v="heart,1"]');assert pg.input_value('#t-heart')=='14:40';pg.click('[data-act=scStep][data-v="heart,-1"]');assert pg.input_value('#t-heart')=='14:35'
+    pg.click('[data-act=scZoom][data-v="heart,1"]');assert pg.input_value('#t-heart')=='14:35' and pg.evaluate("X.sc.heart.a")==845;pg.evaluate("draw(true)");assert pg.input_value('#t-heart')=='14:35';shot(pg,'heart-1h')
+    m=pg.locator('[data-mini=heart]').bounding_box();pg.mouse.click(m['x']+m['width']*.25,m['y']+15);assert abs(pg.evaluate("X.sc.heart.a")-330)<8
+    pg.click('[data-act=hour][data-v="8"]');pg.wait_for_timeout(700);assert pg.input_value('#t-heart')[:2]=='08'
+    pg.focus('[data-scope=heart]');a=pg.input_value('#t-heart');pg.keyboard.press('ArrowRight');assert pg.input_value('#t-heart')>a
+    go(pg,'stress');pg.wait_for_timeout(300);assert pg.evaluate("stressMins(K).reduce((a,b)=>a+b)")>60;pg.evaluate("while(!tense(K).length)K=shift(K,-1);draw()");pg.click('.mo');pg.wait_for_timeout(600);assert v('stress')!='–'
+    pg.fill('#t-stress','03:00');assert v('stress')=='–' and 'Asleep' in pg.inner_text('#sc-stress .ro .m');pg.evaluate("document.activeElement.blur();K=today()")
+    go(pg,'train');assert pg.inner_text('#ttl')=='Today' and pg.locator('nav a').all_inner_texts()==['Today','Sleep','Stress','Heart','Band'];print('explorer ok')
     for l in ['paper','eclipse']:
-        go(pg,'looks');pg.click(f'[data-look={l}][data-act]');go(pg,'today');pg.wait_for_timeout(900);shot(pg,'look-'+l)
+        go(pg,'looks');pg.click(f'[data-look={l}][data-act]');go(pg,'stress');pg.wait_for_timeout(700);shot(pg,'stress-'+l);go(pg,'today');pg.wait_for_timeout(900);shot(pg,'look-'+l)
     print('screens ok')
     # 2. sync
     c2=b.new_context(viewport={'width':375,'height':812},timezone_id='Europe/Berlin');c2.add_init_script("localStorage['db.settings']||=JSON.stringify({v3:1,seen:1})");c2.add_init_script(MOCK);q=page(c2);q.goto(URL+'#band');q.click('#con')
@@ -73,15 +86,13 @@ with sync_playwright() as p:
     go(q,'care');q.click('[data-act=move][data-v="1"]');q.wait_for_function('__sent(3,0x20).length');assert q.evaluate('__sent(3,0x20)[0].slice(2,9)')==[9,0,18,0,60,0,255]
     go(q,'you');q.click('[data-act=goals]');q.wait_for_function('__sent(3,4).length');assert q.evaluate('__sent(3,3)[0].slice(2,7)')==[0,64,31,0,0]
     go(q,'band');q.click('#buzz');q.wait_for_selector('[data-act=buzzed]',timeout=20000);assert q.evaluate('__sent(5,1).length&&__sent(5,3).length&&__sent(6,4).length==2&&__w.every(w=>w[1].length<=20)');print('controls ok')
-    # 5. workout keeps going through a reload, then saves
-    go(q,'train');q.click('[data-act=wk][data-v=run]');q.wait_for_function("document.getElementById('wkH').textContent=='71'",timeout=8000);q.wait_for_timeout(2500);shot(q,'workout')
-    q.reload();q.wait_for_selector('#wkT');q.wait_for_timeout(2500);assert q.inner_text('#wkT')>='00:04';q.click('[data-act=wkEnd]');w=json.loads(q.evaluate("localStorage.getItem('db.workouts')"));assert w[0]['avg']==71 and w[0]['sec']>=4;print('workout ok',w[0])
+    # 5. breathing and journal
     go(q,'breathe');q.click('[data-act=br]');q.wait_for_timeout(5000);assert 'Breathe out' in q.inner_text('#orb');shot(q,'breathing');q.click('[data-act=brEnd]')
     go(q,'journal');q.click('[data-act=tag][data-v=coffee]')
     # 6. backup round trip, bad input, wipe
     bk=q.evaluate('backup()');go(q,'data');q.click('#wipe');q.click('#wipe');assert q.evaluate('Object.keys(real).length')==0
     go(q,'data');q.fill('#paste','{bad');q.click('#imt');assert 'not a Daybreak' in q.inner_text('#msg')
-    q.fill('#paste',bk);q.click('#imt');assert 'restored' in q.inner_text('#msg');assert json.loads(q.evaluate("localStorage.getItem('db.days')"))==d;assert q.evaluate("workouts.length==1&&Object.values(journal)[0][0]=='coffee'")
+    q.fill('#paste',bk);q.click('#imt');assert 'restored' in q.inner_text('#msg');assert json.loads(q.evaluate("localStorage.getItem('db.days')"))==d;assert q.evaluate("Object.values(journal)[0][0]=='coffee'")
     # 7a. a plain heart-rate strap: live pulse, no settings
     h=c2.new_page();h.on('pageerror',lambda e:errs.append(str(e)));h.add_init_script('''{let cb;const c={addEventListener:(t,f)=>cb=f,startNotifications:async()=>{setInterval(()=>cb({target:{value:new DataView(new Uint8Array([0,88]).buffer)}}),300)}};window.__none=1;
       const g={connected:false,connect:async()=>(g.connected=true,{getPrimaryService:async()=>({getCharacteristic:async()=>c})})};navigator.bluetooth.requestDevice=async()=>({id:'s',name:'Strap',gatt:g,addEventListener(){}})}''')
