@@ -13,7 +13,7 @@ const B={state:'idle',msg:'',log:[],info:{},live:null};
 const note=t=>{B.log.push(new Date().toTimeString().slice(0,8)+' '+t);if(B.log.length>1500)B.log.shift()};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // Bluefy (iPhone) only accepts full lowercase 128-bit UUID strings; numbers make it fail with a blank error.
-const VERSION='3.0.1',uuid=n=>'0000'+n+'-0000-1000-8000-00805f9b34fb',SVC=uuid('0af0');
+const VERSION='3.0.2',uuid=n=>'0000'+n+'-0000-1000-8000-00805f9b34fb',SVC=uuid('0af0');
 const why=e=>{if(e==null)return'no details given';if(typeof e!='object')return String(e);const t=[e.name,e.message].filter(Boolean).join(': ');if(t)return t;try{const j=JSON.stringify(e);return j&&j!='{}'?j:'no details given'}catch{return'no details given'}};
 const step=async(name,f,ms=15000)=>{note('step: '+name);let t;try{return await Promise.race([f(),new Promise((_,no)=>t=setTimeout(()=>no(new Error('timed out')),ms))])}catch(e){const x=new Error(name+' failed ('+why(e)+')');x.name=e?.name||'Error';throw x}finally{clearTimeout(t)}};
 async function send(ch,bytes){note('> '+hex(bytes));const v=new Uint8Array(bytes);if(ch.writeValueWithResponse)try{return await ch.writeValueWithResponse(v)}catch(e){note('write retry: '+why(e));if(!ch.writeValue)throw e}await ch.writeValue(v)}
@@ -40,7 +40,7 @@ async function again(){if(B.state!='idle'||B.manual||!S.band||!navigator.bluetoo
   catch(e){note('reconnect: '+why(e));B.state=B.ready&&B.dev?.gatt?.connected?'on':'idle';B.msg='Band not reachable. Keep it close and tap Reconnect.'}finally{B.reviving=false;draw(true)}}
 const drop=()=>{B.manual=true;B.state='idle';B.ready=false;B.msg='Disconnected. Another phone can use the band now.';try{B.dev?.gatt.disconnect()}catch{}draw(true)};
 const failed=e=>{note('error: '+why(e));B.state=B.ready&&B.dev?.gatt?.connected?'on':'idle';const none=/NotFound|cancel/i.test(why(e))&&!/failed/.test(why(e));B.err=!none;
-  B.msg=none?'No band chosen. If it wasn’t in the list, open iPhone Settings, Bluetooth, tap the i next to the band and choose Forget This Device. Also turn off Bluetooth on any other phone that uses it.':'Could not finish: '+why(e)+'. Copy the sync log and send it to Claude.';draw(true)};
+  B.msg=none?'No band chosen. If it wasn’t in the list, open iPhone Settings, Bluetooth, tap the i next to the band and choose Forget This Device. Also turn off Bluetooth on any other phone that uses it.':'Could not finish: '+why(e)+'. Copy the sync log and report it on GitHub.';draw(true)};
 const say=t=>{B.msg=t;draw(true)};
 // Any strap or band that broadcasts the standard Heart Rate service: live pulse only, no history.
 const HRS=uuid('180d'),HRM=uuid('2a37');
@@ -66,7 +66,7 @@ async function sync(tries=3){
   try{for(const[kind,now,old]of[['act',3,5],['sleep',4,6],['hr',7,8]])for(const k of[now,old]){say('Reading '+names[kind]+(k==old?' history…':'…'));const seen=new Set;
     for(let t=0;t<(k==old?8:1);t++){let fresh=false;for(const p of await pull(k)){const r=parse[kind](p);if(!r){if(p.length>2)odd++;continue}if(r[0]>today()||seen.has(r[0]))continue;seen.add(r[0]);fresh=true;(next[r[0]]??={})[kind]=r[1];got[kind]++}if(!fresh)break}}}catch(e){stop=e}
   if(sum(Object.values(got))){real=next;S.last=Date.now();save('db.settings',S)}const kept=save('db.days',real);navigator.storage?.persist?.().catch(()=>{});if(stop)throw stop;B.state='on';B.info.when=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});K=today();
-  const total=sum(Object.values(got));say(!total?'Connected, but the band sent no days I could read. Copy the sync log and send it to Claude.':'Synced: '+Object.keys(got).map(x=>names[x]+' '+got[x]+(got[x]==1?' day':' days')).join(', ')+'.'+(odd?' '+odd+' block(s) could not be decoded; copy the sync log.':'')+(kept?'':' Storage is blocked here, so copy a backup now.'))}
+  const total=sum(Object.values(got));say(!total?'Connected, but the band sent no days I could read. Copy the sync log and report it on GitHub.':'Synced: '+Object.keys(got).map(x=>names[x]+' '+got[x]+(got[x]==1?' day':' days')).join(', ')+'.'+(odd?' '+odd+' block(s) could not be decoded; copy the sync log.':'')+(kept?'':' Storage is blocked here, so copy a backup now.'))}
 // Live readings: one shared loop, running only while a screen needs it.
 B.need=new Set;B.hear=[];
 async function poll(){if(B.polling||B.kind=='hr')return;B.polling=true;let miss=0;try{while(B.need.size){if(B.state=='on'){const v=await cmd(2,0xa0).catch(()=>null);if(v&&v.length>=19){miss=0;B.now={t:Date.now(),bpm:v[18]>=30&&v[18]<=220?v[18]:0,steps:u32(v,2),kcal:u32(v,6),m:u32(v,10)};B.hear.forEach(f=>f(B.now))}else miss++}await wait(miss>3?4000:1500)}}finally{B.polling=false}}
