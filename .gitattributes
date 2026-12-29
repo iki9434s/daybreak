@@ -1,0 +1,2 @@
+# Compact hand-written code, which GitHub would otherwise skip as generated
+js/*.js linguist-generated=false

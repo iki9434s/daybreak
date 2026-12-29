@@ -2,7 +2,7 @@
 
 **Your fitness band as a living sky.** Daybreak replaces the VeryFitPro app for ID115-family bands. It is a web page: no install, no account, no cloud.
 
-### [Open Daybreak](https://iki9434s.github.io/daybreak/)
+### [Open Daybreak](https://smitsidapara.github.io/daybreak/)
 
 ![The Today screen at dawn, noon, dusk and night](docs/sky.jpg)
 
@@ -17,7 +17,7 @@ The picture is your data. The ring of light around the eclipse is your energy, t
 | Device | Support |
 |---|---|
 | ID115 Plus HR | Connects and syncs. Used by the author |
-| Other ID115 bands, and VeryFitPro bands with Bluetooth service `0AF0` | Experimental. Please [report how it goes](https://github.com/iki9434s/daybreak/issues/new?template=band-report.yml) |
+| Other ID115 bands, and VeryFitPro bands with Bluetooth service `0AF0` | Experimental. Please [report how it goes](https://github.com/smitsidapara/daybreak/issues/new?template=band-report.yml) |
 | Chest straps and bands that broadcast standard heart rate | Live pulse only, for workouts and breathing. No sleep or history |
 | Xiaomi, Amazfit, Fitbit, Garmin, WHOOP, Oura, Apple Watch | Not supported |
 
@@ -39,7 +39,7 @@ The simplest test: if your band used the **VeryFitPro** app, it is worth a try.
 | Android | Chrome |
 | Windows or Mac | Chrome or Edge |
 
-Then open **https://iki9434s.github.io/daybreak/**
+Then open **https://smitsidapara.github.io/daybreak/**
 
 ### 3. Connect
 

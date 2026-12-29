@@ -13,7 +13,7 @@ const B={state:'idle',msg:'',log:[],info:{},live:null};
 const note=t=>{B.log.push(new Date().toTimeString().slice(0,8)+' '+t);if(B.log.length>1500)B.log.shift()};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // Bluefy (iPhone) only accepts full lowercase 128-bit UUID strings; numbers make it fail with a blank error.
-const VERSION='3.0',uuid=n=>'0000'+n+'-0000-1000-8000-00805f9b34fb',SVC=uuid('0af0');
+const VERSION='3.0.1',uuid=n=>'0000'+n+'-0000-1000-8000-00805f9b34fb',SVC=uuid('0af0');
 const why=e=>{if(e==null)return'no details given';if(typeof e!='object')return String(e);const t=[e.name,e.message].filter(Boolean).join(': ');if(t)return t;try{const j=JSON.stringify(e);return j&&j!='{}'?j:'no details given'}catch{return'no details given'}};
 const step=async(name,f,ms=15000)=>{note('step: '+name);let t;try{return await Promise.race([f(),new Promise((_,no)=>t=setTimeout(()=>no(new Error('timed out')),ms))])}catch(e){const x=new Error(name+' failed ('+why(e)+')');x.name=e?.name||'Error';throw x}finally{clearTimeout(t)}};
 async function send(ch,bytes){note('> '+hex(bytes));const v=new Uint8Array(bytes);if(ch.writeValueWithResponse)try{return await ch.writeValueWithResponse(v)}catch(e){note('write retry: '+why(e));if(!ch.writeValue)throw e}await ch.writeValue(v)}
